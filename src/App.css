@@ -593,9 +593,11 @@ Hover reveals the flat cover after showing the spine by default.
 }
 
 .author-summary-text.is-collapsed {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.author-summary-text.is-expanded {
+  max-height: none;
 }
 
 .author-profile-image {
@@ -627,6 +629,14 @@ Hover reveals the flat cover after showing the spine by default.
   border-bottom: 1px solid var(--app-border);
 }
 
+.author-detail-header.has-author-image:not(.is-expanded) {
+  align-items: stretch !important;
+}
+
+.author-detail-header .author-profile-image img {
+  display: block;
+}
+
 .author-detail-header .author-profile-image {
   flex: 0 0 26%;
   max-width: 26%;
@@ -648,6 +658,26 @@ Hover reveals the flat cover after showing the spine by default.
 
 .author-detail-view .author-profile-summary h2 {
   font-size: 30px;
+}
+
+@media (max-width: 767.98px) {
+  .author-detail-header {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .author-detail-header .author-profile-image {
+    flex: 0 0 auto;
+    width: min(45%, 200px);
+    max-width: none;
+  }
+
+  .author-detail-header .author-profile-summary {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    padding-left: 0;
+  }
 }
 
 .author-detail-view h3 {

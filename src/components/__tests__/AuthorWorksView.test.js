@@ -13,6 +13,36 @@ test('sorts authors by surname', () => {
   expect(getSurname({ name: 'Herman Melville' })).toBe('Melville');
 });
 
+test('limits collapsed author biography to the portrait height and toggles More and Less', async () => {
+  const originalFetch = global.fetch;
+  const imageBounds = jest.spyOn(HTMLImageElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ height: 160 });
+  global.fetch = jest.fn(async (url) => {
+    if (url === '/api/catalog/works') return { ok: true, json: async () => [] };
+    if (url === '/api/catalog/work-types') return { ok: true, json: async () => ['Novel'] };
+    if (url === '/api/catalog/wikipedia/summary?pageTitle=Charles%20Dickens') {
+      return { ok: true, json: async () => ({ extract: 'Author biography.', thumbnail: 'author.jpg' }) };
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  });
+
+  try {
+    render(<AuthorWorksView author={author} editMode={false} />);
+    const biography = await screen.findByText('Author biography.');
+    await waitFor(() => expect(biography).toHaveStyle({ maxHeight: '160px' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(biography).toHaveClass('is-expanded');
+    expect(biography).not.toHaveStyle({ maxHeight: '160px' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Less' }));
+    expect(biography).toHaveClass('is-collapsed');
+  } finally {
+    global.fetch = originalFetch;
+    imageBounds.mockRestore();
+  }
+});
+
 test('shows author Works grouped by type, first edition covers, and the edition summary modal', async () => {
   const originalFetch = global.fetch;
   const onOpenSpineCrop = jest.fn();
@@ -66,8 +96,9 @@ test('shows author Works grouped by type, first edition covers, and the edition 
 
     expect(await screen.findByText('Author biography.')).toBeInTheDocument();
     expect(screen.getByText('Author biography.')).toHaveClass('is-collapsed');
-    fireEvent.click(screen.getByRole('button', { name: 'Read more' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByText('Author biography.')).toHaveClass('is-expanded');
+    expect(screen.getByRole('button', { name: 'Less' })).toBeInTheDocument();
     const authorSection = screen.getByLabelText('Works by Charles Dickens');
     const novelSection = within(authorSection).getByLabelText('Novel works by Charles Dickens');
     const nonfictionSection = within(authorSection).getByLabelText('Nonfiction works by Charles Dickens');

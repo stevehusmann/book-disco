@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Modal from 'react-bootstrap/Modal';
 import BookItem from './BookItem';
 import MobileChevronRow from './MobileChevronRow';
@@ -64,6 +64,34 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
   const [summaryError, setSummaryError] = useState('');
   const [authorSummaryError, setAuthorSummaryError] = useState('');
   const [authorSummaryExpanded, setAuthorSummaryExpanded] = useState(false);
+  const [authorImageHeight, setAuthorImageHeight] = useState(0);
+  const authorImageRef = useRef(null);
+
+  useEffect(() => {
+    const image = authorImageRef.current;
+    if (!image) {
+      setAuthorImageHeight(0);
+      return undefined;
+    }
+
+    const updateHeight = () => setAuthorImageHeight(image.getBoundingClientRect().height);
+    updateHeight();
+    image.addEventListener('load', updateHeight);
+    if (window.ResizeObserver) {
+      const observer = new ResizeObserver(updateHeight);
+      observer.observe(image);
+      return () => {
+        image.removeEventListener('load', updateHeight);
+        observer.disconnect();
+      };
+    }
+
+    window.addEventListener('resize', updateHeight);
+    return () => {
+      image.removeEventListener('load', updateHeight);
+      window.removeEventListener('resize', updateHeight);
+    };
+  }, [authorSummary?.thumbnail]);
 
   useEffect(() => {
     if (!author) return undefined;
@@ -283,10 +311,11 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
       >
         <span aria-hidden="true">×</span>
       </button>
-      <div className="author-detail-header d-flex align-items-start gap-3 mb-4">
+      <div className={`author-detail-header d-flex align-items-start gap-3 mb-4${authorSummary?.thumbnail ? ' has-author-image' : ''}${authorSummaryExpanded ? ' is-expanded' : ''}`}>
         <div className="author-profile-image">
           {authorSummary?.thumbnail && (
           <img
+            ref={authorImageRef}
             src={authorSummary.thumbnail}
             alt={author.name}
             className="rounded w-100"
@@ -302,7 +331,10 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
           </div>
           {authorSummary?.extract && (
             <>
-              <p className={`mb-1 author-summary-text${authorSummaryExpanded ? ' is-expanded' : ' is-collapsed'}`}>
+              <p
+                className={`mb-1 author-summary-text${authorSummaryExpanded ? ' is-expanded' : ' is-collapsed'}`}
+                style={!authorSummaryExpanded && authorImageHeight > 0 ? { maxHeight: `${authorImageHeight}px` } : undefined}
+              >
                 {authorSummary.extract}
               </p>
               <button
@@ -311,7 +343,7 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
                 onClick={() => setAuthorSummaryExpanded((expanded) => !expanded)}
                 aria-expanded={authorSummaryExpanded}
               >
-                {authorSummaryExpanded ? 'Read less' : 'Read more'}
+                {authorSummaryExpanded ? 'Less' : 'More'}
               </button>
             </>
           )}

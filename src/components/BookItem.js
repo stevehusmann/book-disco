@@ -284,7 +284,6 @@ const BookItem = ({
               ref={bookRef}
               className={`book series-${seriesId}`}
               style={{
-                left: `${bookLeftOffset}px`,
                 aspectRatio: Number(seriesMeta?.heightWidthRatio) > 0 ? `1 / ${seriesMeta.heightWidthRatio}` : undefined,
                 '--book-depth-offset': `-${thickness || 0}px`
               }}
