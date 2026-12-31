@@ -1,6 +1,7 @@
 import React from 'react';
 import Row from 'react-bootstrap/Row';
 import BookItem from './BookItem';
+import MobileChevronRow from './MobileChevronRow';
 
 const getBookKey = (book, fallbackIndex) => {
   return (
@@ -38,18 +39,6 @@ const AuthorView = ({ books, pageIndex = 0, setBooks, seriesOptions = [], onDele
     else authorBounds[key].last = i;
   });
 
-  const mobileGroups = [];
-  const mobileGroupMap = new Map();
-  books.forEach((b) => {
-    const key = (b.Author || b.AlphaAuthor || 'Unknown').trim() || 'Unknown';
-    if (!mobileGroupMap.has(key)) {
-      const group = { key, items: [] };
-      mobileGroupMap.set(key, group);
-      mobileGroups.push(group);
-    }
-    mobileGroupMap.get(key).items.push(b);
-  });
-
   // No alternating backgrounds; we render uniform background and add
   // panel-edge classes for first/last items of each author.
 
@@ -66,32 +55,32 @@ const AuthorView = ({ books, pageIndex = 0, setBooks, seriesOptions = [], onDele
         })}
       </Row>
 
-      <div className="d-md-none author-mobile-groups">
-        {mobileGroups.map((group) => (
-          <section key={group.key} className="author-mobile-group" aria-label={`Books by ${formatAuthor(group.key)}`}>
-            <h5 className="author-mobile-group-title">{formatAuthor(group.key)}</h5>
-            <Row className="author-mobile-grid">
-              {group.items.map((book, i) => (
-                <BookItem
-                  key={getBookKey(book, i)}
-                  book={book}
-                  index={i}
-                  pageIndex={pageIndex}
-                  header={null}
-                  layout="author-mobile"
-                  colClass="author-mobile-col"
-                  setBooks={setBooks}
-                  seriesOptions={seriesOptions}
-                  bookWorkLinks={bookWorkLinks}
-                  onOpenLinkedWork={onOpenLinkedWork}
-                  onDeleteBook={onDeleteBook}
-                  onOpenSpineCrop={onOpenSpineCrop}
-                  editMode={editMode}
-                />
-              ))}
-            </Row>
-          </section>
-        ))}
+      <div className="d-md-none">
+        <MobileChevronRow rowClassName="title-row" ariaLabel="Author view books">
+          {books.map((book, i) => {
+            const key = (book.Author || book.AlphaAuthor || 'Unknown').trim() || 'Unknown';
+            const bounds = authorBounds[key] || { first: -1, last: -1 };
+            const header = i === bounds.first ? formatAuthor(key) : null;
+            return (
+              <BookItem
+                key={getBookKey(book, i)}
+                book={book}
+                index={i}
+                pageIndex={pageIndex}
+                header={header}
+                layout="author"
+                colClass="author-mobile-col"
+                setBooks={setBooks}
+                seriesOptions={seriesOptions}
+                bookWorkLinks={bookWorkLinks}
+                onOpenLinkedWork={onOpenLinkedWork}
+                onDeleteBook={onDeleteBook}
+                onOpenSpineCrop={onOpenSpineCrop}
+                editMode={editMode}
+              />
+            );
+          })}
+        </MobileChevronRow>
       </div>
     </>
   );

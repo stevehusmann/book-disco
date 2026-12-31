@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import AuthorView from '../AuthorView';
 
-test('groups mobile book tiles by author in a two-column grid', () => {
+test('shows author book tiles in one horizontally scrolling row', () => {
   const books = [
     { _uid: 'jane-1', Title: 'First Jane Book', Author: 'Doe, Jane', SeriesId: 'OWC', Image: 'jane-1.jpg' },
     { _uid: 'jane-2', Title: 'Second Jane Book', Author: 'Doe, Jane', SeriesId: 'OWC', Image: 'jane-2.jpg' },
@@ -11,15 +11,15 @@ test('groups mobile book tiles by author in a two-column grid', () => {
 
   render(<AuthorView books={books} />);
 
-  const janeGroup = screen.getByLabelText('Books by Jane Doe');
-  expect(within(janeGroup).getByRole('heading', { name: 'Jane Doe' })).toBeInTheDocument();
-  expect(janeGroup.querySelectorAll('.author-mobile-col')).toHaveLength(2);
-  expect(within(janeGroup).getByRole('img', { name: 'First Jane Book' })).toBeInTheDocument();
-  expect(within(janeGroup).getByRole('img', { name: 'Second Jane Book' })).toBeInTheDocument();
-
-  const annGroup = screen.getByLabelText('Books by Ann Smith');
-  expect(within(annGroup).getByRole('img', { name: 'Ann Book' })).toBeInTheDocument();
-  expect(annGroup.querySelectorAll('.author-mobile-col')).toHaveLength(1);
+  const authorRow = screen.getByLabelText('Author view books');
+  expect(authorRow.querySelectorAll('.mobile-chevron-item')).toHaveLength(3);
+  expect(authorRow.querySelectorAll('.author-mobile-col')).toHaveLength(3);
+  expect(authorRow.querySelectorAll('.book-header-row')[0]).toHaveTextContent('Jane Doe');
+  expect(authorRow.querySelectorAll('.book-header-row')[1]).toHaveTextContent('placeholder');
+  expect(authorRow.querySelectorAll('.book-header-row')[2]).toHaveTextContent('Ann Smith');
+  expect(within(authorRow).getByRole('img', { name: 'First Jane Book' })).toBeInTheDocument();
+  expect(within(authorRow).getByRole('img', { name: 'Second Jane Book' })).toBeInTheDocument();
+  expect(within(authorRow).getByRole('img', { name: 'Ann Book' })).toBeInTheDocument();
 });
 
 test('offers the spine crop tool from an eligible book edit dialog', () => {

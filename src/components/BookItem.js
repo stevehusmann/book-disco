@@ -147,36 +147,32 @@ const BookItem = ({
     const containerAspect = PHYSICAL_SERIES_SIZES.container.height / PHYSICAL_SERIES_SIZES.container.width;
 
     const measure = () => {
-      try {
-        const containerEl = el.parentElement; // .book-container
-        const outerEl = containerEl?.parentElement; // <a>
-        if (!outerEl) return;
-        const availableWidth = outerEl.getBoundingClientRect().width || outerEl.offsetWidth || 0;
-        if (!availableWidth) return;
-        const containerHeight = availableWidth * containerAspect;
-        const hPad = Math.round(availableWidth * horizontalPaddingRatio);
-        const tPad = Math.round(containerHeight * topPaddingRatio);
-        setHorizontalPadding(hPad);
-        setTopPadding(tPad);
-        setThicknessWidth(availableWidth - 2 * hPad);
+      const containerEl = el.parentElement;
+      const outerEl = containerEl?.parentElement;
+      if (!outerEl) return;
+      const availableWidth = outerEl.getBoundingClientRect().width || outerEl.offsetWidth || 0;
+      if (!availableWidth) return;
+      const containerHeight = availableWidth * containerAspect;
+      const hPad = Math.round(availableWidth * horizontalPaddingRatio);
+      const tPad = Math.round(containerHeight * topPaddingRatio);
+      setHorizontalPadding(hPad);
+      setTopPadding(tPad);
+      setThicknessWidth(availableWidth - 2 * hPad);
 
-        const spineElement = el.querySelector('.book-spine');
-        const metadataElement = outerEl.parentElement?.querySelector('.book-meta');
-        if (spineElement && metadataElement) {
-          const spineRect = spineElement.getBoundingClientRect();
-          const metadataRect = metadataElement.getBoundingClientRect();
-          const currentOffset = Number.parseFloat(el.style.left) || 0;
-          el.style.left = `${currentOffset + 1}px`;
-          const shiftedSpineLeft = spineElement.getBoundingClientRect().left;
-          el.style.left = `${currentOffset}px`;
-          const horizontalScale = shiftedSpineLeft - spineRect.left;
-          if (Math.abs(horizontalScale) > 0.01) {
-            const nextOffset = currentOffset + (metadataRect.left - spineRect.left) / horizontalScale;
-            if (Math.abs(nextOffset - bookLeftOffset) > 0.25) setBookLeftOffset(nextOffset);
-          }
+      const spineElement = el.querySelector('.book-spine');
+      const titleElement = outerEl.parentElement?.querySelector('.book-meta-row strong');
+      if (spineElement && titleElement) {
+        const spineRect = spineElement.getBoundingClientRect();
+        const titleRect = titleElement.getBoundingClientRect();
+        const currentOffset = Number.parseFloat(el.style.left) || 0;
+        el.style.left = `${currentOffset + 1}px`;
+        const shiftedSpineLeft = spineElement.getBoundingClientRect().left;
+        el.style.left = `${currentOffset}px`;
+        const horizontalScale = shiftedSpineLeft - spineRect.left;
+        if (Math.abs(horizontalScale) > 0.01) {
+          const nextOffset = currentOffset + (titleRect.left - spineRect.left) / horizontalScale;
+          if (Math.abs(nextOffset - bookLeftOffset) > 0.25) setBookLeftOffset(nextOffset);
         }
-      } catch (e) {
-        // ignore
       }
     };
     measure();
@@ -184,6 +180,8 @@ const BookItem = ({
     if (window.ResizeObserver) {
       ro = new ResizeObserver(measure);
       ro.observe(el);
+      const titleElement = el.parentElement?.parentElement?.parentElement?.querySelector('.book-meta-row strong');
+      if (titleElement) ro.observe(titleElement);
     } else {
       window.addEventListener('resize', measure);
     }
@@ -264,7 +262,7 @@ const BookItem = ({
   return (
     <Col xs={12} lg={3} className={`mb-3 ${colClass || ''} ${isAuthorLayout ? 'author-view-col' : ''}`} style={colStyle}>
       <div className="py-2 h-100 book-tile">
-        {book.isAuthorLayout && (
+        {isAuthorLayout && (
         <div className="book-header-row" style={{ minHeight: 26, marginBottom: 8, fontWeight: 700 }}>
           {header ? header : <span style={{ visibility: 'hidden' }}>placeholder</span>}
         </div>)}
