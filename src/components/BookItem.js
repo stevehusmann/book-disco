@@ -118,6 +118,11 @@ const BookItem = ({
     height: Number(book?.BookHeight)
   };
   const hasBookDimensionOverride = bookDimensionOverride.width > 0 && bookDimensionOverride.height > 0;
+  const bookAspectRatio = hasBookDimensionOverride
+    ? `${bookDimensionOverride.width.toFixed(2)} / ${bookDimensionOverride.height.toFixed(2)}`
+    : Number(seriesMeta?.heightWidthRatio) > 0
+      ? `1 / ${seriesMeta.heightWidthRatio}`
+      : undefined;
   const physicalBookSize = hasBookDimensionOverride ? bookDimensionOverride : seriesSize;
   const horizontalPaddingRatio = physicalBookSize
     ? (PHYSICAL_SERIES_SIZES.container.width - physicalBookSize.width) / PHYSICAL_SERIES_SIZES.container.width / 2
@@ -310,7 +315,7 @@ const BookItem = ({
               style={{
                 left: `${bookLeftOffset}px`,
                 visibility: bookReady ? 'visible' : 'hidden',
-                aspectRatio: Number(seriesMeta?.heightWidthRatio) > 0 ? `1 / ${seriesMeta.heightWidthRatio}` : undefined,
+                aspectRatio: bookAspectRatio,
                 '--book-depth-offset': `-${thickness || 0}px`
               }}
             >
