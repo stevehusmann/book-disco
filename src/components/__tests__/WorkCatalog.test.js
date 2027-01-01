@@ -346,6 +346,11 @@ test('adds book edition links to an already reviewed Work', async () => {
 
   try {
     render(<WorkCatalog onBack={jest.fn()} />);
+    const reviewedWorksToggle = await screen.findByText('Reviewed Works (1)');
+    const reviewedWorksAccordion = reviewedWorksToggle.closest('details');
+    expect(reviewedWorksAccordion).not.toHaveAttribute('open');
+    fireEvent.click(reviewedWorksToggle);
+    expect(reviewedWorksAccordion).toHaveAttribute('open');
     fireEvent.click(await screen.findByRole('button', { name: 'Link editions' }));
     expect(screen.getByLabelText('Search editions for Moby-Dick')).toHaveValue('Moby-Dick');
     fireEvent.click(await screen.findByLabelText(/ISBN 9780000000000/));
@@ -842,6 +847,7 @@ test('edits a reviewed Work category and adds or removes Work category types', a
 
   try {
     render(<WorkCatalog onBack={jest.fn()} />);
+    fireEvent.click(await screen.findByText('Reviewed Works (1)'));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit category' }));
     fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'Poetry' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save category' }));

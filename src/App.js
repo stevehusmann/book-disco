@@ -18,15 +18,15 @@ import { groupCatalogAuthors } from './authorCatalog';
 
 const ADD_BOOK_FIELDS = [
   { key: 'Title', label: 'Title', required: true },
-  { key: 'FullTitle', label: 'Full Title' },
+  { key: 'AlphaTitle', label: 'Alpha Title' },
   { key: 'Author', label: 'Author' },
   { key: 'AlphaAuthor', label: 'Alpha Author' },
-  { key: 'AlphaTitle', label: 'Alpha Title' },
-  { key: 'SeriesId', label: 'Series', type: 'series' },
-  { key: 'ISBN', label: 'ISBN' },
-  { key: 'EAN', label: 'EAN' },
   { key: 'Image', label: 'Image URL' },
+  { key: 'ISBN', label: 'ISBN' },
   { key: 'Website', label: 'Website URL' },
+  { key: 'SeriesId', label: 'Series', type: 'series' },
+  { key: 'FullTitle', label: 'Full Title' },
+  { key: 'EAN', label: 'EAN' },
   { key: 'GOODREADS', label: 'GoodReads URL' },
   { key: 'Price', label: 'Price' },
   { key: 'PAGINATION', label: 'Pagination', type: 'number' },
@@ -539,6 +539,13 @@ const App = () => {
                         onChange={(e) => setAddBookForm((current) => ({ ...current, [field.key]: e.target.value }))}
                       />}
                     </Form.Group>
+                    {field.key === 'Image' && addBookForm.Image && (
+                      <img
+                        className="add-book-image-preview mt-2"
+                        src={addBookForm.Image}
+                        alt="Book cover preview"
+                      />
+                    )}
                   </div>
                 ))}
               </div>

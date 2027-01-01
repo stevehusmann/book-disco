@@ -20,6 +20,45 @@ test('opens series management settings', async () => {
   global.fetch = originalFetch;
 });
 
+test('orders the primary Add Book fields and previews the entered image URL', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async (url) => {
+    if (url === '/api/series') return { ok: true, json: async () => [{ id: 'PC', name: 'Penguin Classics' }] };
+    if (url === '/api/catalog/authors' || url === '/api/catalog/book-work-links') {
+      return { ok: true, json: async () => [] };
+    }
+    if (url.startsWith('/api/books?')) return { ok: true, json: async () => ({ books: [], total: 0, pageCount: 1 }) };
+    return { ok: true, json: async () => ({}) };
+  });
+
+  try {
+    render(<App />);
+    enableEditMode();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Book' }));
+
+    const dialog = await screen.findByRole('dialog');
+    const fieldLabels = Array.from(dialog.querySelectorAll('label')).map((label) => label.textContent.trim());
+    expect(fieldLabels.slice(0, 8)).toEqual([
+      'Title',
+      'Alpha Title',
+      'Author',
+      'Alpha Author',
+      'Image URL',
+      'ISBN',
+      'Website URL',
+      'Series'
+    ]);
+
+    fireEvent.change(within(dialog).getByLabelText('Image URL'), {
+      target: { value: 'https://example.com/book-cover.jpg' }
+    });
+    expect(within(dialog).getByRole('img', { name: 'Book cover preview' }))
+      .toHaveAttribute('src', 'https://example.com/book-cover.jpg');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
 test('lists and deletes books that are not displayed', async () => {
   const book = { _uid: 'hardcover-book', Title: 'Hidden Hardcover', Author: 'A. Writer', BINDING: 'hbk' };
   const originalFetch = global.fetch;

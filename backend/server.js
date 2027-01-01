@@ -747,7 +747,7 @@ app.get('/api/books', async (req, res) => {
     return;
   }
 
-  const conditions = ["LOWER(COALESCE(binding, 'pbk')) = 'pbk'"];
+  const conditions = ["LOWER(COALESCE(NULLIF(TRIM(binding), ''), 'pbk')) = 'pbk'"];
   const parameters = [];
   if (series === 'Unknown') {
     conditions.push("(series_id IS NULL OR series_id = '')");
@@ -1587,7 +1587,10 @@ app.get('/api/books/not-displayed', async (_req, res) => {
       }
       res.json(rows
         .map(supabaseRowToBook)
-        .filter((book) => String(book.BINDING || 'pbk').trim().toLowerCase() !== 'pbk'));
+        .filter((book) => {
+          const binding = String(book.BINDING || '').trim().toLowerCase();
+          return binding && binding !== 'pbk';
+        }));
     } catch (error) {
       console.error('Failed to load undisplayed books from Supabase:', error);
       res.status(502).json({ error: 'Failed to load undisplayed books from Supabase.' });
@@ -1598,7 +1601,8 @@ app.get('/api/books/not-displayed', async (_req, res) => {
   const rows = db.prepare(`
     SELECT *
     FROM books
-    WHERE LOWER(TRIM(COALESCE(binding, 'pbk'))) <> 'pbk'
+    WHERE NULLIF(TRIM(binding), '') IS NOT NULL
+      AND LOWER(TRIM(binding)) <> 'pbk'
     ORDER BY title COLLATE NOCASE ASC
   `).all();
   res.json(rows.map(rowToBook));

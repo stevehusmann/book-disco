@@ -318,6 +318,11 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
             className="rounded w-100"
           />
           )}
+          {authorSummary?.url && (
+            <a className="author-wikipedia-link" href={authorSummary.url} target="_blank" rel="noreferrer">
+              Wikipedia bio
+            </a>
+          )}
         </div>
         <div className="author-profile-summary">
           <div className="d-flex align-items-center gap-2">
@@ -335,7 +340,7 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
                 {authorSummary.extract}
               </p>
               <button
-                className="btn btn-link btn-sm p-0"
+                className="btn btn-outline-secondary btn-sm author-summary-toggle"
                 type="button"
                 onClick={() => setAuthorSummaryExpanded((expanded) => !expanded)}
                 aria-expanded={authorSummaryExpanded}
@@ -344,7 +349,6 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
               </button>
             </>
           )}
-          {authorSummary?.url && <a href={authorSummary.url} target="_blank" rel="noreferrer">Wikipedia biography</a>}
         </div>
       </div>
 

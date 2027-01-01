@@ -421,7 +421,8 @@ app.get('/api/books/not-displayed', (_req, res) => {
   const rows = db.prepare(`
     SELECT *
     FROM books
-    WHERE LOWER(TRIM(COALESCE(binding, 'pbk'))) <> 'pbk'
+    WHERE NULLIF(TRIM(binding), '') IS NOT NULL
+      AND LOWER(TRIM(binding)) <> 'pbk'
     ORDER BY title COLLATE NOCASE ASC
   `).all();
 

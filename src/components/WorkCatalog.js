@@ -902,8 +902,10 @@ const WorkCatalog = ({ onBack }) => {
             </ul>
           </div>
 
-          <div className="border rounded bg-white p-3">
-            <h5>Reviewed Works ({works.length})</h5>
+          <details className="border rounded bg-white p-3 reviewed-works-accordion">
+            <summary className="reviewed-works-accordion-toggle">
+              <h5 className="mb-0">Reviewed Works ({works.length})</h5>
+            </summary>
             {works.length ? (
               <div className="list-group">
                 {works.map((work) => (
@@ -992,9 +994,9 @@ const WorkCatalog = ({ onBack }) => {
                 ))}
               </div>
             ) : (
-              <p className="mb-0 text-muted">No reviewed Works have been added yet.</p>
+              <p className="mb-0 mt-3 text-muted">No reviewed Works have been added yet.</p>
             )}
-          </div>
+          </details>
         </div>
       </div>
 

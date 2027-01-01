@@ -213,6 +213,13 @@ body {
   text-underline-offset: 2px;
 }
 
+.add-book-image-preview {
+  display: block;
+  max-width: 180px;
+  max-height: 240px;
+  object-fit: contain;
+}
+
 @media (max-width: 991.98px) {
   .library-shell {
     padding-top: 18px;
@@ -618,10 +625,22 @@ Hover reveals the flat cover after showing the spine by default.
   object-fit: cover;
 }
 
+.author-profile-image .author-wikipedia-link {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--bs-primary);
+  font-size: 13px;
+  text-underline-offset: 2px;
+}
+
 .author-profile-summary {
   flex: 0 0 70%;
   max-width: 70%;
   padding-left: 1rem;
+}
+
+.author-summary-toggle {
+  margin-top: 4px;
 }
 
 .author-detail-view {
@@ -733,6 +752,34 @@ Hover reveals the flat cover after showing the spine by default.
 
 .author-view-grid .book-meta-row {
   margin-bottom: auto;
+}
+
+.reviewed-works-accordion-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+}
+
+.reviewed-works-accordion-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.reviewed-works-accordion-toggle::after {
+  content: "▸";
+  margin-left: 12px;
+  color: var(--app-muted);
+  transition: transform 0.2s ease;
+}
+
+.reviewed-works-accordion[open] > .reviewed-works-accordion-toggle::after {
+  transform: rotate(90deg);
+}
+
+.reviewed-works-accordion > .list-group,
+.reviewed-works-accordion > p {
+  margin-top: 12px;
 }
 
 /* (single .book-container rule above) */
@@ -1088,8 +1135,13 @@ Hover reveals the flat cover after showing the spine by default.
     overflow: hidden;
   }
 
+  .author-mobile-col .book-stage-link {
+    display: flex;
+    justify-content: center;
+  }
+
   .author-mobile-col .book-container {
-    width: 100%;
+    width: min(100%, 280px);
     aspect-ratio: 7 / 9;
     margin: 0 auto 8px;
   }
