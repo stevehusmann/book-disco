@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
 
 const enableEditMode = () => {
@@ -182,6 +182,72 @@ test('opens the linked Work when an edition is clicked', async () => {
     fireEvent.click((await screen.findAllByRole('button', { name: 'Open Work view for Great Expectations' }))[0]);
     expect(await screen.findByText('Linked editions (1)')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('adds a book from an author Work with prefilled metadata and links it to that Work', async () => {
+  const author = {
+    id: 'dickens',
+    name: 'Charles Dickens',
+    sortName: 'Dickens, Charles',
+    wikipediaPageTitle: 'Charles Dickens',
+    hasLinkedWorks: true,
+    hasLinkedEditions: true
+  };
+  const work = {
+    id: 'work-great-expectations',
+    title: 'Great Expectations',
+    releaseDate: '1861',
+    authors: [{ id: author.id, name: author.name }],
+    books: []
+  };
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async (url, options = {}) => {
+    if (url === '/api/catalog/authors') return { ok: true, json: async () => [author] };
+    if (url === '/api/catalog/book-work-links') return { ok: true, json: async () => [] };
+    if (url === '/api/catalog/works') return { ok: true, json: async () => [work] };
+    if (url === '/api/catalog/work-types') return { ok: true, json: async () => ['Novel'] };
+    if (url.startsWith('/api/catalog/wikipedia/summary?pageTitle=')) {
+      return { ok: true, json: async () => ({ extract: 'A novel by Charles Dickens.' }) };
+    }
+    if (url === '/api/series') return { ok: true, json: async () => [] };
+    if (url.startsWith('/api/books?')) return { ok: true, json: async () => ({ books: [], total: 0, pageCount: 1 }) };
+    if (url === '/api/books' && options.method === 'POST') {
+      return { ok: true, json: async () => ({ _uid: 'new-edition', ...JSON.parse(options.body) }) };
+    }
+    if (url === `/api/catalog/works/${work.id}/relationships` && options.method === 'POST') {
+      return { ok: true, status: 204 };
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  });
+
+  try {
+    render(<App />);
+    enableEditMode();
+    const authorSelect = await screen.findByLabelText('Authors:');
+    await screen.findByRole('option', { name: 'Charles Dickens' });
+    fireEvent.change(authorSelect, { target: { value: author.id } });
+    const workButton = (await screen.findAllByRole('button', { name: /Open Great Expectations/ }))[0];
+    fireEvent.click(workButton);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Book to this Work' }));
+    const titleInput = await screen.findByLabelText('Title');
+    const addBookDialog = titleInput.closest('.modal');
+    expect(within(addBookDialog).getByLabelText('Title')).toHaveValue('Great Expectations');
+    expect(within(addBookDialog).getByLabelText('Alpha Title')).toHaveValue('Great Expectations');
+    expect(within(addBookDialog).getByLabelText('Author')).toHaveValue('Charles Dickens');
+    expect(within(addBookDialog).getByLabelText('Alpha Author')).toHaveValue('Dickens, Charles');
+
+    fireEvent.click(within(addBookDialog).getByRole('button', { name: 'Add Book' }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
+      `/api/catalog/works/${work.id}/relationships`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ bookUids: ['new-edition'] })
+      })
+    ));
   } finally {
     global.fetch = originalFetch;
   }

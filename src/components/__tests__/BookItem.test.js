@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import BookItem from '../BookItem';
 
-test('keeps the book hidden until its cover loads and its spine is aligned to the title', async () => {
+test('keeps the author-layout book hidden until its cover loads and its spine is aligned to the title', async () => {
   const getBoundingClientRect = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function getBounds() {
     if (this.classList.contains('book-stage-link')) {
       return { width: 300, height: 450, left: 0, right: 300, top: 0, bottom: 450 };
@@ -21,7 +21,13 @@ test('keeps the book hidden until its cover loads and its spine is aligned to th
   });
 
   try {
-    const { container } = render(<BookItem book={{ Title: 'Sample Book', Image: 'sample-cover.jpg' }} />);
+    const { container } = render(
+      <BookItem
+        book={{ Title: 'Sample Book', Image: 'sample-cover.jpg' }}
+        layout="author"
+        header="Charles Dickens"
+      />
+    );
     const book = container.querySelector('.book');
     const cover = container.querySelector('.book-front img');
 

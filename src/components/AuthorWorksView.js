@@ -46,11 +46,12 @@ const fetchJson = async (path, options) => {
   return result;
 };
 
-const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop, onAuthorUpdated, onClearAuthor, initialWorkId = '', editMode = true }) => {
+const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop, onAuthorUpdated, onAddBook, onClearAuthor, initialWorkId = '', refreshKey = 0, editMode = true }) => {
   const [works, setWorks] = useState([]);
   const [workTypes, setWorkTypes] = useState(DEFAULT_WORK_TYPES);
   const [authorSummary, setAuthorSummary] = useState(null);
   const [selectedWork, setSelectedWork] = useState(null);
+  const [pendingAddBook, setPendingAddBook] = useState(null);
   const [editingAuthor, setEditingAuthor] = useState(false);
   const [authorForm, setAuthorForm] = useState({ name: '', sortName: '' });
   const [editingWork, setEditingWork] = useState(null);
@@ -170,7 +171,7 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
         if (!controller.signal.aborted) setLoadingWorks(false);
       });
     return () => controller.abort();
-  }, [author, initialWorkId]);
+  }, [author, initialWorkId, refreshKey]);
 
   const orderedWorks = useMemo(() => [...works].sort((left, right) => compareByYear(left, right, 'releaseDate')), [works]);
   const orderedEditions = useMemo(() => [...(selectedWork?.books || [])].sort((left, right) => (
@@ -368,7 +369,17 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
         </>
       ) : !error ? <p className="text-muted">No reviewed Works are linked to this author yet.</p> : null}
 
-      <Modal show={Boolean(selectedWork)} onHide={() => setSelectedWork(null)} size="lg" scrollable>
+      <Modal
+        show={Boolean(selectedWork)}
+        onHide={() => setSelectedWork(null)}
+        onExited={() => {
+          if (!pendingAddBook) return;
+          onAddBook(pendingAddBook.work, pendingAddBook.author);
+          setPendingAddBook(null);
+        }}
+        size="lg"
+        scrollable
+      >
         <Modal.Header closeButton>
           <Modal.Title>{selectedWork?.title}</Modal.Title>
         </Modal.Header>
@@ -377,6 +388,18 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
           {summaryError && <div className="alert alert-warning" role="alert">{summaryError}</div>}
           {workSummary?.extract && <p>{workSummary.extract}</p>}
           {workSummary?.url && <p><a href={workSummary.url} target="_blank" rel="noreferrer">Read more on Wikipedia</a></p>}
+          {editMode && onAddBook && (
+            <button
+              className="btn btn-outline-success btn-sm mb-3"
+              type="button"
+              onClick={() => {
+                setPendingAddBook({ work: selectedWork, author });
+                setSelectedWork(null);
+              }}
+            >
+              Add Book to this Work
+            </button>
+          )}
           <h5>Linked editions ({orderedEditions.length})</h5>
           {orderedEditions.length ? (
             <div className="row row-cols-1 row-cols-md-2 g-3">

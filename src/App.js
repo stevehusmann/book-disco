@@ -81,6 +81,8 @@ const App = () => {
   const [initialWorkId, setInitialWorkId] = useState('');
   const [catalogAuthorsError, setCatalogAuthorsError] = useState('');
   const [showAddBookModal, setShowAddBookModal] = useState(false);
+  const [addBookWorkId, setAddBookWorkId] = useState('');
+  const [addBookSavedUid, setAddBookSavedUid] = useState('');
   const [showUndisplayedBooksModal, setShowUndisplayedBooksModal] = useState(false);
   const [undisplayedBooks, setUndisplayedBooks] = useState([]);
   const [isLoadingUndisplayedBooks, setIsLoadingUndisplayedBooks] = useState(false);
@@ -175,7 +177,7 @@ const App = () => {
         if (error.name !== 'AbortError') setBookWorkLinks(new Map());
       });
     return () => controller.abort();
-  }, [view]);
+  }, [view, refreshVersion]);
 
   const refreshSeriesOptions = async () => {
     const response = await fetch(apiUrl('/api/series'));
@@ -232,8 +234,19 @@ const App = () => {
     }
   };
 
-  const openAddBookModal = () => {
-    setAddBookForm(createEmptyAddBookForm());
+  const openAddBookModal = (work, author) => {
+    const form = createEmptyAddBookForm();
+    if (work && author) {
+      form.Title = work.title || '';
+      form.AlphaTitle = work.title || '';
+      form.Author = author.name || '';
+      form.AlphaAuthor = author.sortName || author.name || '';
+      setAddBookWorkId(work.id);
+    } else {
+      setAddBookWorkId('');
+    }
+    setAddBookSavedUid('');
+    setAddBookForm(form);
     setAddBookStatus('');
     setShowAddBookModal(true);
   };
@@ -365,22 +378,45 @@ const App = () => {
       setIsSavingNewBook(true);
       setAddBookStatus('');
 
-      const response = await fetch(apiUrl('/api/books'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(addBookForm)
-      });
+      let savedUid = addBookSavedUid;
+      if (!savedUid) {
+        const response = await fetch(apiUrl('/api/books'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(addBookForm)
+        });
 
-      if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || 'Failed to add book');
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw new Error(result?.error || `Failed to add book (${response.status}).`);
+        }
+
+        const savedBook = await response.json();
+        savedUid = savedBook?._uid || savedBook?.uid;
+        if (!savedUid) {
+          throw new Error('The book was saved, but the server did not return its book ID, so it could not be linked to the Work.');
+        }
+        setAddBookSavedUid(String(savedUid));
       }
 
-      await response.json();
+      if (addBookWorkId) {
+        const linkResponse = await fetch(apiUrl(`/api/catalog/works/${encodeURIComponent(addBookWorkId)}/relationships`), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bookUids: [String(savedUid)] })
+        });
+        if (!linkResponse.ok) {
+          const result = await linkResponse.json().catch(() => null);
+          throw new Error(`Book saved, but it could not be linked to the Work: ${result?.error || `request failed (${linkResponse.status})`}`);
+        }
+      }
+
       setPage(0);
       setRefreshVersion((version) => version + 1);
       setShowAddBookModal(false);
       setAddBookForm(createEmptyAddBookForm());
+      setAddBookWorkId('');
+      setAddBookSavedUid('');
       setAddBookStatus('Saved to database.');
     } catch (error) {
       setAddBookStatus(error?.message || 'Failed to add book.');
@@ -476,7 +512,7 @@ const App = () => {
                 </Col>
                 <Col xs={12} lg={10} className="library-content">
                   {selectedCatalogAuthor ? (
-                    <AuthorWorksView author={selectedCatalogAuthor} setBooks={setBooks} seriesOptions={seriesOptions} onOpenSpineCrop={openSpineCropPage} onAuthorUpdated={updateCatalogAuthor} initialWorkId={initialWorkId} editMode={isEditMode} onClearAuthor={() => { setInitialWorkId(''); setSelectedCatalogAuthorId(''); }} />
+                    <AuthorWorksView author={selectedCatalogAuthor} setBooks={setBooks} seriesOptions={seriesOptions} onOpenSpineCrop={openSpineCropPage} onAuthorUpdated={updateCatalogAuthor} onAddBook={openAddBookModal} refreshKey={refreshVersion} initialWorkId={initialWorkId} editMode={isEditMode} onClearAuthor={() => { setInitialWorkId(''); setSelectedCatalogAuthorId(''); }} />
                   ) : (
                   <>
                   <Row className="library-page-toolbar d-flex justify-content-between align-items-center mb-3">
@@ -513,7 +549,11 @@ const App = () => {
           <button className="btn btn-secondary" onClick={() => setPage(p => Math.min(pageCount - 1, p + 1))} disabled={page >= pageCount - 1 || isLoadingBooks}>Next</button>
         </div>}
 
-        <Modal show={showAddBookModal} onHide={() => setShowAddBookModal(false)} size="xl" scrollable>
+        <Modal show={showAddBookModal} onHide={() => {
+          setShowAddBookModal(false);
+          setAddBookWorkId('');
+          setAddBookSavedUid('');
+        }} size="xl" scrollable>
           <Modal.Header closeButton>
             <Modal.Title>Add Book</Modal.Title>
           </Modal.Header>
@@ -531,6 +571,7 @@ const App = () => {
                             {seriesOptions.map((series) => <option key={series.id} value={series.id}>{series.name}</option>)}
                           </Form.Select>
                         ) : <Form.Control
+                        disabled={Boolean(addBookSavedUid)}
                         required={field.required}
                         type={field.type || 'text'}
                         as={field.multiline ? 'textarea' : undefined}
@@ -553,11 +594,15 @@ const App = () => {
             {addBookStatus && <div className="small mt-3">{addBookStatus}</div>}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="outline-secondary" onClick={() => setShowAddBookModal(false)}>
+            <Button variant="outline-secondary" onClick={() => {
+              setShowAddBookModal(false);
+              setAddBookWorkId('');
+              setAddBookSavedUid('');
+            }}>
               Cancel
             </Button>
             <Button variant="success" onClick={saveNewBook} disabled={isSavingNewBook}>
-              {isSavingNewBook ? 'Saving...' : 'Add Book'}
+              {isSavingNewBook ? 'Saving...' : addBookSavedUid ? 'Retry Work Link' : 'Add Book'}
             </Button>
           </Modal.Footer>
         </Modal>
