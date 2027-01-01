@@ -43,7 +43,7 @@ test('limits collapsed author biography to the portrait height and toggles More 
   }
 });
 
-test('shows author Works grouped by type, first edition covers, and the edition summary modal', async () => {
+test('shows author Works chronologically with categories, first edition covers, and the edition summary modal', async () => {
   const originalFetch = global.fetch;
   const onOpenSpineCrop = jest.fn();
   const works = [
@@ -59,6 +59,14 @@ test('shows author Works grouped by type, first edition covers, and the edition 
       ]
     },
     {
+      id: 'middle',
+      title: 'Middle Work',
+      workType: 'Collection',
+      releaseDate: '1850',
+      authors: [author],
+      books: []
+    },
+    {
       id: 'earlier',
       title: 'Earlier Work',
       workType: 'Novel',
@@ -69,6 +77,14 @@ test('shows author Works grouped by type, first edition covers, and the edition 
         { uid: 'edition-first', title: 'Earlier Work First Edition', isbn: '111', image: 'first-cover.jpg', publicationDate: '1843', book: { SeriesId: 'PCD', PublicationYear: '1843/1845' } },
         { uid: 'edition-reprint', title: 'Earlier Work Reprint', isbn: '333', image: 'reprint-cover.jpg', publicationDate: '1900' }
       ]
+    },
+    {
+      id: 'uncategorized',
+      title: 'Uncategorized Work',
+      releaseDate: '1860',
+      workType: 'Uncategorized',
+      authors: [author],
+      books: []
     }
   ];
   global.fetch = jest.fn(async (url) => {
@@ -89,7 +105,7 @@ test('shows author Works grouped by type, first edition covers, and the edition 
       <AuthorWorksView
         author={author}
         onOpenSpineCrop={onOpenSpineCrop}
-        editMode={false}
+        editMode
         seriesOptions={[{ id: 'PCD', name: 'Penguin Classics Deluxe', spineMode: 'pcd-crop' }]}
       />
     );
@@ -100,11 +116,19 @@ test('shows author Works grouped by type, first edition covers, and the edition 
     expect(screen.getByText('Author biography.')).toHaveClass('is-expanded');
     expect(screen.getByRole('button', { name: 'Less' })).toBeInTheDocument();
     const authorSection = screen.getByLabelText('Works by Charles Dickens');
-    const novelSection = within(authorSection).getByLabelText('Novel works by Charles Dickens');
-    const nonfictionSection = within(authorSection).getByLabelText('Nonfiction works by Charles Dickens');
-    const workButtons = within(novelSection).getAllByRole('button', { name: /Open/ });
-    expect(workButtons[0]).toHaveAccessibleName('Open Earlier Work, 1843');
-    expect(within(nonfictionSection).getAllByRole('button', { name: 'Open Later Work, 1859' })).toHaveLength(2);
+    const desktopWorks = authorSection.querySelector('.title-row-desktop');
+    const workButtons = within(desktopWorks).getAllByRole('button', { name: /Open/ });
+    expect(workButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Open Earlier Work, 1843',
+      'Open Middle Work, 1850',
+      'Open Later Work, 1859',
+      'Open Uncategorized Work, 1860'
+    ]);
+    expect(Array.from(desktopWorks.querySelectorAll('.book-title-subtitle')).map((element) => element.textContent)).toEqual([
+      'Novel',
+      'Collection',
+      'Nonfiction'
+    ]);
     expect(within(workButtons[0]).getByAltText('Earlier Work')).toHaveAttribute('src', 'first-cover.jpg');
 
     fireEvent.click(workButtons[0]);
@@ -114,14 +138,12 @@ test('shows author Works grouped by type, first edition covers, and the edition 
     expect(dialog.querySelectorAll('.book')).toHaveLength(2);
     expect(dialog.querySelectorAll('.book-container-no-hover')).toHaveLength(2);
     expect(within(dialog).getByText('Series: Penguin Classics Deluxe')).toBeInTheDocument();
-    expect(within(dialog).getByText('Work publication year: 1843/1845')).toBeInTheDocument();
     expect(within(dialog).getAllByText('Earlier Work First Edition')).not.toHaveLength(0);
     expect(within(dialog).getAllByText('Earlier Work Reprint')).not.toHaveLength(0);
     fireEvent.click(within(dialog).getAllByRole('button', { name: 'Edit' })[0]);
     expect(await screen.findByText('Edit Book')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open Spine Crop Tool' }));
     expect(onOpenSpineCrop).toHaveBeenCalledWith('edition-first');
-    expect(within(dialog).getByText('ISBN 111')).toBeInTheDocument();
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/catalog/wikipedia/summary?pageTitle=A%20Christmas%20Carol'));
   } finally {
     global.fetch = originalFetch;

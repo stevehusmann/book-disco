@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { renderSpineCropCanvas } from './spineCropUtils';
 
-const SpinePCD = ({ book, pagination, thickness }) => {
+const SpinePCD = ({ book, pagination, thickness, onImageReady }) => {
   const pageCount = Number(pagination) || 300;
   const fallbackThickness = Math.max(14, Math.round(10 + pageCount * 0.07));
   const measuredThickness = Number.isFinite(thickness) ? Math.round(thickness) : fallbackThickness;
@@ -18,6 +18,7 @@ const SpinePCD = ({ book, pagination, thickness }) => {
     const source = crop?.src || crop?.source;
     if (!crop || !source) {
       setSpineImage(null);
+      onImageReady?.();
       return undefined;
     }
 
@@ -27,20 +28,46 @@ const SpinePCD = ({ book, pagination, thickness }) => {
     image.onload = () => {
       try {
         const canvas = renderSpineCropCanvas(image, crop);
-        if (mounted) setSpineImage(canvas ? canvas.toDataURL('image/jpeg', 0.92) : null);
+        const imageSource = canvas ? canvas.toDataURL('image/jpeg', 0.92) : null;
+        if (!imageSource) {
+          if (mounted) {
+            setSpineImage(null);
+            onImageReady?.();
+          }
+          return;
+        }
+
+        const renderedImage = new Image();
+        renderedImage.onload = () => {
+          if (!mounted) return;
+          setSpineImage(imageSource);
+          onImageReady?.();
+        };
+        renderedImage.onerror = () => {
+          if (!mounted) return;
+          setSpineImage(null);
+          onImageReady?.();
+        };
+        renderedImage.src = imageSource;
       } catch (_error) {
-        if (mounted) setSpineImage(null);
+        if (mounted) {
+          setSpineImage(null);
+          onImageReady?.();
+        }
       }
     };
     image.onerror = () => {
-      if (mounted) setSpineImage(null);
+      if (mounted) {
+        setSpineImage(null);
+        onImageReady?.();
+      }
     };
     image.src = source;
 
     return () => {
       mounted = false;
     };
-  }, [crop]);
+  }, [crop, onImageReady]);
 
   return (
     <div

@@ -17,9 +17,11 @@ test('shows author book tiles in one horizontally scrolling row', () => {
   expect(authorRow.querySelectorAll('.book-header-row')[0]).toHaveTextContent('Jane Doe');
   expect(authorRow.querySelectorAll('.book-header-row')[1]).toHaveTextContent('placeholder');
   expect(authorRow.querySelectorAll('.book-header-row')[2]).toHaveTextContent('Ann Smith');
-  expect(within(authorRow).getByRole('img', { name: 'First Jane Book' })).toBeInTheDocument();
-  expect(within(authorRow).getByRole('img', { name: 'Second Jane Book' })).toBeInTheDocument();
-  expect(within(authorRow).getByRole('img', { name: 'Ann Book' })).toBeInTheDocument();
+  authorRow.querySelectorAll('.book-front img').forEach((image) => fireEvent.load(image));
+  const covers = Array.from(authorRow.querySelectorAll('.book-front img'));
+  expect(covers.map((image) => image.alt)).toContain('First Jane Book');
+  expect(covers.map((image) => image.alt)).toContain('Second Jane Book');
+  expect(covers.map((image) => image.alt)).toContain('Ann Book');
 });
 
 test('offers the spine crop tool from an eligible book edit dialog', () => {

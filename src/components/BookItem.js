@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Col from 'react-bootstrap/Col';
 import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
@@ -55,6 +55,7 @@ const normalizeEditableBook = (book) => {
 
 const BookItem = ({
   book,
+  titleSubtitle = '',
   index,
   pageIndex,
   header = null,
@@ -97,6 +98,9 @@ const BookItem = ({
   const bookRef = useRef(null);
   const [thicknessWidth, setThicknessWidth] = useState(null);
   const [bookLeftOffset, setBookLeftOffset] = useState(0);
+  const [isBookAligned, setIsBookAligned] = useState(false);
+  const [loadedCoverSource, setLoadedCoverSource] = useState('');
+  const [loadedPcdSpineKey, setLoadedPcdSpineKey] = useState('');
   const [horizontalPadding, setHorizontalPadding] = useState(0);
   const [topPadding, setTopPadding] = useState(0);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -139,6 +143,17 @@ const BookItem = ({
   const authorFull = book.Author || book.AlphaAuthor || '';
   const pcdSpineSource = book?.SpineCrop?.src || book?.SpineCrop?.source;
   const hasPcdSpineImage = Boolean(pcdSpineSource);
+  const pcdSpineKey = JSON.stringify(book?.SpineCrop || {});
+  const coverReady = !book.Image || loadedCoverSource === book.Image;
+  const pcdSpineReady = !hasPcdSpineImage || loadedPcdSpineKey === pcdSpineKey;
+  const bookReady = isBookAligned && coverReady && pcdSpineReady;
+  const markPcdSpineReady = useCallback(() => setLoadedPcdSpineKey(pcdSpineKey), [pcdSpineKey]);
+
+  useEffect(() => {
+    if (!book.Image) return;
+    const cover = bookRef.current?.querySelector('.book-front img');
+    if (cover?.complete) setLoadedCoverSource(book.Image);
+  }, [book.Image]);
 
   useEffect(() => {
     if (!bookRef.current) return;
@@ -171,8 +186,17 @@ const BookItem = ({
         const horizontalScale = shiftedSpineLeft - spineRect.left;
         if (Math.abs(horizontalScale) > 0.01) {
           const nextOffset = currentOffset + (titleRect.left - spineRect.left) / horizontalScale;
-          if (Math.abs(nextOffset - bookLeftOffset) > 0.25) setBookLeftOffset(nextOffset);
+          if (Math.abs(nextOffset - currentOffset) > 0.25) {
+            setIsBookAligned(false);
+            setBookLeftOffset(nextOffset);
+          } else {
+            setIsBookAligned(true);
+          }
+        } else {
+          setIsBookAligned(true);
         }
+      } else {
+        setIsBookAligned(true);
       }
     };
     measure();
@@ -284,12 +308,22 @@ const BookItem = ({
               ref={bookRef}
               className={`book series-${seriesId}`}
               style={{
+                left: `${bookLeftOffset}px`,
+                visibility: bookReady ? 'visible' : 'hidden',
                 aspectRatio: Number(seriesMeta?.heightWidthRatio) > 0 ? `1 / ${seriesMeta.heightWidthRatio}` : undefined,
                 '--book-depth-offset': `-${thickness || 0}px`
               }}
             >
               <div className="book-front" style={{ transform: `translateZ(${(thickness || 0) - 1}px)` }}>
-                {book.Image && <img src={book.Image} alt={book.Title} draggable="false" />}
+                {book.Image && (
+                  <img
+                    src={book.Image}
+                    alt={book.Title}
+                    draggable="false"
+                    onLoad={() => setLoadedCoverSource(book.Image)}
+                    onError={() => setLoadedCoverSource(book.Image)}
+                  />
+                )}
               </div>
 
               {(() => {
@@ -303,13 +337,19 @@ const BookItem = ({
                 const SpineComponent = seriesMeta?.spineMode === 'pcd-crop'
                   ? (hasPcdSpineImage ? SpinePCD : SpinePC)
                   : spineMap[(book.SeriesId || '').toUpperCase()] || SpinePC;
-                return SpineComponent ? <SpineComponent {...spineProps} /> : null;
+                return SpineComponent ? (
+                  <SpineComponent
+                    {...spineProps}
+                    onImageReady={SpineComponent === SpinePCD ? markPcdSpineReady : undefined}
+                  />
+                ) : null;
               })()}
             </div>
           </div>
         </div>
         <div className="book-meta book-meta-row mt-5">
           <strong>{book.Title || 'Untitled Book'}</strong>
+          {titleSubtitle && <span className="book-title-subtitle">{titleSubtitle}</span>}
           <div>{book?.Author || 'Unknown Author'}</div>
 
           {!compactMetadata && book.GOODREADS && (

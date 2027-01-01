@@ -173,16 +173,12 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
   }, [author, initialWorkId]);
 
   const orderedWorks = useMemo(() => [...works].sort((left, right) => compareByYear(left, right, 'releaseDate')), [works]);
-  const workGroups = useMemo(() => [...workTypes, 'Uncategorized']
-    .map((type) => ({
-      type,
-      works: orderedWorks.filter((work) => (work.workType || 'Uncategorized') === type)
-    }))
-    .filter((group) => group.works.length), [orderedWorks, workTypes]);
   const orderedEditions = useMemo(() => [...(selectedWork?.books || [])].sort((left, right) => (
     compareByYear(left, right, 'publicationDate')
   )), [selectedWork]);
   const renderWorkBook = (work, index, keySuffix) => {
+    const category = String(work.workType || '').trim();
+    const titleSubtitle = category && category.toLowerCase() !== 'uncategorized' ? category : '';
     const firstEdition = [...(work.books || [])].sort((left, right) => compareByYear(left, right, 'publicationDate'))[0];
     const editionBook = firstEdition?.book || {
       _uid: firstEdition?.uid,
@@ -202,6 +198,7 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
       <BookItem
         key={`${work.id}-${keySuffix}`}
         book={displayBook}
+        titleSubtitle={titleSubtitle}
         index={index}
         pageIndex={0}
         setBooks={setBooks}
@@ -355,19 +352,16 @@ const AuthorWorksView = ({ author, setBooks, seriesOptions = [], onOpenSpineCrop
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {editError && <div className="alert alert-danger" role="alert">{editError}</div>}
       {loadingWorks ? <p>Loading Works…</p> : orderedWorks.length ? (
-        workGroups.map((group) => (
-          <section key={group.type} aria-label={`${group.type} works by ${author.name}`} className="mb-4">
-            <h3>{group.type}</h3>
-            <div className="row d-none d-md-flex title-row-desktop">
-              {group.works.map((work, index) => renderWorkBook(work, index, `${group.type}-desktop`))}
-            </div>
-            <div className="d-md-none">
-              <MobileChevronRow rowClassName="title-row" ariaLabel={`Scrollable ${group.type} works by ${author.name}`} resetKey={`${author.id}-${group.type}`}>
-                {group.works.map((work, index) => renderWorkBook(work, index, `${group.type}-mobile`))}
-              </MobileChevronRow>
-            </div>
-          </section>
-        ))
+        <>
+          <div className="row d-none d-md-flex title-row-desktop" aria-label={`Chronological Works by ${author.name}`}>
+            {orderedWorks.map((work, index) => renderWorkBook(work, index, 'desktop'))}
+          </div>
+          <div className="d-md-none">
+            <MobileChevronRow rowClassName="title-row" ariaLabel={`Chronological Works by ${author.name}`} resetKey={author.id}>
+              {orderedWorks.map((work, index) => renderWorkBook(work, index, 'mobile'))}
+            </MobileChevronRow>
+          </div>
+        </>
       ) : !error ? <p className="text-muted">No reviewed Works are linked to this author yet.</p> : null}
 
       <Modal show={Boolean(selectedWork)} onHide={() => setSelectedWork(null)} size="lg" scrollable>

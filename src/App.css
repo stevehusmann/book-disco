@@ -198,6 +198,14 @@ body {
   line-height: 1.35;
 }
 
+.book-meta-row .book-title-subtitle {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
 .book-meta-row a {
   color: var(--bs-primary);
   font-size: 13px;
